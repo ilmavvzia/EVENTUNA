@@ -2,17 +2,17 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Requests;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class ReportController extends Controller
 {
     public function index(Request $request)
     {
-        $laporanEvent = DB::table('event')
+        $laporanEvent = DB::table('events')
             ->leftJoin('master_kategori_event', 'events.kategori_id', '=', 'master_kategori_event.id')
             ->leftJoin('users as penyelenggara', 'events.user_id', '=', 'penyelenggara.id')
-            ->leftJoin('registrations', 'events.id', '=', 'registrations.event.id')
+            ->leftJoin('registrations', 'events.id', '=', 'registrations.event_id')
             ->select(
                 'events.id',
                 'events.judul_event',
@@ -34,7 +34,7 @@ class ReportController extends Controller
                 'master_kategori_event.nama_kategori',
                 'penyelenggara.name'
             )
-            ->oerderByDesc('events.tanggal_mulai')
+            ->orderByDesc('events.tanggal_mulai')
             ->get();
 
         $kategoriList = DB::table('master_kategori_event')->get();
@@ -48,6 +48,6 @@ class ReportController extends Controller
             )
             ->first();
 
-        return view('laporan.index', compact('laporanEvent', 'kategoriList', ringkasan));
+        return view('laporan.index', compact('laporanEvent', 'kategoriList', 'ringkasan'));
     }
 };

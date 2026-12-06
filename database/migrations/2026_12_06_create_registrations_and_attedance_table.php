@@ -8,14 +8,9 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (Schema::hasTable('events') && !Schema::hasColumn('events', 'kuota')) {
-            Schema::table('events', function (Blueprint $table) {
-                $table->unsignedInteger('kuota')->default(100)->after('status_[ublikasi');
-            });
-        }
         if (!Schema::hasTable('registrations')) {
             Schema::create('registrations', function (Blueprint $table) {
-                $table->table();
+                $table->id();
                 $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
                 $table->foreignId('event_id')->constrained('events')->cascadeOnDelete();
                 $table->enum('status_pendaftaran', ['terdaftar', 'dibatalkan'])->default('terdaftar');
@@ -23,7 +18,7 @@ return new class extends Migration
                 $table->timestamp('waktu_hadir')->nullable();
                 $table->text('alasan_pembatalan')->nullable();
                 $table->timestamp('waktu_dibatalkan')->nullable();
-                $table->timestamp();
+                $table->timestamps();
             });
         } else {
             Schema::table('registrations', function (Blueprint $table) {
@@ -49,11 +44,5 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('registrations');
-
-        if (Schema::hasTable('events') && Schema::hasColumn('events', 'kuota')) {
-            Schema::table('events', function (Blueprint $table) {
-                $table->dropColumn('kuota');
-            });
-        }
     }
 };

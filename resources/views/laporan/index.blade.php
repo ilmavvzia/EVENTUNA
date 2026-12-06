@@ -8,9 +8,6 @@
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-slate-200">
         <div>
             <div class="flex items-center gap-2">
-                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-purple-800">
-                    Query Builder Report
-                </span>
                 <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Laporan Statistik Pendaftar & Kehadiran</h1>
             </div>
             <p class="text-sm text-slate-500 mt-1">Rekapitulasi jumlah pendaftar aktif, peserta hadir, tidak hadir, serta pembatalan per kegiatan.</p>
