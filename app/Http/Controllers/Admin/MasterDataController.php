@@ -14,6 +14,10 @@ class MasterDataController extends Controller
 {
     public function index()
     {
+        $kategoris = MasterKategoriEvent::withCount('events')
+            ->orderBy('nama_kategori')
+            ->paginate(10);
+
         $pakets = MasterPaketEvent::with(['kategori', 'benefitSkp', 'fakultas', 'jenisOrmawa'])
             ->latest()
             ->get();
@@ -38,28 +42,29 @@ class MasterDataController extends Controller
         ];
 
         $opsiFakultas = [
-            'FV'    => 'Fakultas Vokasi',
-            'FST'   => 'Fakultas Sains dan Teknologi',
-            'FEB'   => 'Fakultas Ekonomi dan Bisnis',
-            'FISIP' => 'Fakultas Ilmu Sosial dan Ilmu Politik',
-            'FK'    => 'Fakultas Kedokteran',
-            'FKG'   => 'Fakultas Kedokteran Gigi',
-            'FH'    => 'Fakultas Hukum',
-            'FF'    => 'Fakultas Farmasi',
-            'FKM'   => 'Fakultas Kesehatan Masyarakat',
-            'FPsi'  => 'Fakultas Psikologi',
-            'FIB'   => 'Fakultas Ilmu Budaya',
-            'FKp'   => 'Fakultas Keperawatan',
-            'FPK'   => 'Fakultas Perikanan dan Kelautan',
-            'FTMM'  => 'Fakultas Teknologi Maju dan Multidisiplin',
-            'FKH'   => 'Fakultas Kedokteran Hewan',
-            'FIKKIA'  => 'Fakultas Ilmu Kesehatan, Kedokteran, dan Ilmu Alam',
-            'UNIV'  => 'Tingkat Universitas',
+            'FV'     => 'Fakultas Vokasi',
+            'FST'    => 'Fakultas Sains dan Teknologi',
+            'FEB'    => 'Fakultas Ekonomi dan Bisnis',
+            'FISIP'  => 'Fakultas Ilmu Sosial dan Ilmu Politik',
+            'FK'     => 'Fakultas Kedokteran',
+            'FKG'    => 'Fakultas Kedokteran Gigi',
+            'FH'     => 'Fakultas Hukum',
+            'FF'     => 'Fakultas Farmasi',
+            'FKM'    => 'Fakultas Kesehatan Masyarakat',
+            'FPsi'   => 'Fakultas Psikologi',
+            'FIB'    => 'Fakultas Ilmu Budaya',
+            'FKp'    => 'Fakultas Keperawatan',
+            'FPK'    => 'Fakultas Perikanan dan Kelautan',
+            'FTMM'   => 'Fakultas Teknologi Maju dan Multidisiplin',
+            'FKH'    => 'Fakultas Kedokteran Hewan',
+            'FIKKIA' => 'Fakultas Ilmu Kesehatan, Kedokteran, dan Ilmu Alam',
+            'UNIV'   => 'Tingkat Universitas',
         ];
 
         $opsiJenisOrmawa = ['BEM', 'HIMA', 'UKM', 'BLM', 'Ormada'];
 
         return view('admin.master-data.index', compact(
+            'kategoris',
             'pakets',
             'opsiKategori',
             'opsiBenefit',
@@ -82,23 +87,23 @@ class MasterDataController extends Controller
         ]);
 
         $daftarFakultas = [
-            'FV'    => 'Fakultas Vokasi',
-            'FST'   => 'Fakultas Sains dan Teknologi',
-            'FEB'   => 'Fakultas Ekonomi dan Bisnis',
-            'FISIP' => 'Fakultas Ilmu Sosial dan Ilmu Politik',
-            'FK'    => 'Fakultas Kedokteran',
-            'FKG'   => 'Fakultas Kedokteran Gigi',
-            'FH'    => 'Fakultas Hukum',
-            'FF'    => 'Fakultas Farmasi',
-            'FKM'   => 'Fakultas Kesehatan Masyarakat',
-            'FPsi'  => 'Fakultas Psikologi',
-            'FIB'   => 'Fakultas Ilmu Budaya',
-            'FKp'   => 'Fakultas Keperawatan',
-            'FPK'   => 'Fakultas Perikanan dan Kelautan',
-            'FTMM'  => 'Fakultas Teknologi Maju dan Multidisiplin',
-            'FKH'   => 'Fakultas Kedokteran Hewan',
-            'FIKKIA'  => 'Fakultas Ilmu Kesehatan, Kedokteran, dan Ilmu Alam',
-            'UNIV'  => 'Tingkat Universitas',
+            'FV'     => 'Fakultas Vokasi',
+            'FST'    => 'Fakultas Sains dan Teknologi',
+            'FEB'    => 'Fakultas Ekonomi dan Bisnis',
+            'FISIP'  => 'Fakultas Ilmu Sosial dan Ilmu Politik',
+            'FK'     => 'Fakultas Kedokteran',
+            'FKG'    => 'Fakultas Kedokteran Gigi',
+            'FH'     => 'Fakultas Hukum',
+            'FF'     => 'Fakultas Farmasi',
+            'FKM'    => 'Fakultas Kesehatan Masyarakat',
+            'FPsi'   => 'Fakultas Psikologi',
+            'FIB'    => 'Fakultas Ilmu Budaya',
+            'FKp'    => 'Fakultas Keperawatan',
+            'FPK'    => 'Fakultas Perikanan dan Kelautan',
+            'FTMM'   => 'Fakultas Teknologi Maju dan Multidisiplin',
+            'FKH'    => 'Fakultas Kedokteran Hewan',
+            'FIKKIA' => 'Fakultas Ilmu Kesehatan, Kedokteran, dan Ilmu Alam',
+            'UNIV'   => 'Tingkat Universitas',
         ];
 
         $kategori = MasterKategoriEvent::firstOrCreate(
