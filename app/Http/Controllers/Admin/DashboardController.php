@@ -14,11 +14,13 @@ class DashboardController extends Controller
      */
     public function index()
     {
+        $ormawaQuery = User::whereHas('userRole', fn ($q) => $q->where('name', 'ormawa'));
+
         // 1. Statistik Organisasi Mahasiswa
-        $totalOrmawa     = User::where('role', 'ormawa')->count();
-        $verifiedOrmawa  = User::where('role', 'ormawa')->where('status_akun', 'verified')->count();
-        $pendingOrmawa   = User::where('role', 'ormawa')->where('status_akun', 'pending')->count();
-        $rejectedOrmawa  = User::where('role', 'ormawa')->where('status_akun', 'rejected')->count();
+        $totalOrmawa     = (clone $ormawaQuery)->count();
+        $verifiedOrmawa  = (clone $ormawaQuery)->where('status_akun', 'verified')->count();
+        $pendingOrmawa   = (clone $ormawaQuery)->where('status_akun', 'pending')->count();
+        $rejectedOrmawa  = (clone $ormawaQuery)->where('status_akun', 'rejected')->count();
 
         // 2. Statistik Pengajuan & Publikasi Event
         $totalEvents     = Event::count();
@@ -41,7 +43,7 @@ class DashboardController extends Controller
             ->get();
 
         // 5. Ormawa Terbaru yang Terdaftar di Sistem
-        $recentOrmawas = User::where('role', 'ormawa')
+        $recentOrmawas = (clone $ormawaQuery)
             ->with(['fakultas', 'jenisOrmawa'])
             ->withCount('events')
             ->latest()
