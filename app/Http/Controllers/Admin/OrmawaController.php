@@ -3,9 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
 use App\Models\MasterFakultas;
 use App\Models\MasterJenisOrmawa;
+use App\Models\Role;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -13,11 +14,19 @@ use Illuminate\Support\Facades\Storage;
 class OrmawaController extends Controller
 {
     /**
+     * Helper query dasar khusus user dengan peran Ormawa.
+     */
+    protected function ormawaQuery()
+    {
+        return User::whereHas('userRole', fn ($q) => $q->where('name', 'ormawa'));
+    }
+
+    /**
      * Menampilkan daftar Organisasi Mahasiswa dengan pencarian, filter, dan pagination.
      */
     public function index(Request $request)
     {
-        $query = User::where('role', 'ormawa')
+        $query = $this->ormawaQuery()
             ->with(['fakultas', 'jenisOrmawa'])
             ->withCount('events');
 
@@ -25,8 +34,8 @@ class OrmawaController extends Controller
         if ($request->filled('search')) {
             $search = $request->query('search');
             $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%");
+                $q->where('name', 'ilike', "%{$search}%")
+                    ->orWhere('email', 'ilike', "%{$search}%");
             });
         }
 
@@ -63,25 +72,25 @@ class OrmawaController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'name'                => 'required|string|max:255',
-            'email'               => 'required|email|max:255|unique:users,email',
-            'password'            => 'required|string|min:8',
-            'fakultas_id'         => 'nullable|exists:master_fakultas,id',
-            'jenis_ormawa_id'     => 'nullable|exists:master_jenis_ormawa,id',
-            'deskripsi_singkat'   => 'nullable|string|max:1000',
-            'status_akun'         => 'required|in:pending,verified,rejected',
-            'logo'                => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
-            'sk_kepengurusan'     => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
+            'name'              => 'required|string|max:255',
+            'email'             => 'required|email|max:255|unique:users,email',
+            'password'          => 'required|string|min:8',
+            'fakultas_id'       => 'nullable|exists:master_fakultas,id',
+            'jenis_ormawa_id'   => 'nullable|exists:master_jenis_ormawa,id',
+            'deskripsi_singkat' => 'nullable|string|max:1000',
+            'status_akun'       => 'required|in:pending,verified,rejected',
+            'logo'              => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
+            'sk_kepengurusan'   => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
         ], [
-            'name.required'       => 'Nama organisasi wajib diisi.',
-            'email.required'      => 'Alamat email wajib diisi.',
-            'email.unique'        => 'Email ini sudah terdaftar oleh organisasi lain.',
-            'password.required'   => 'Password akun wajib diisi.',
-            'password.min'        => 'Password minimal harus 8 karakter.',
-            'logo.image'          => 'Berkas logo harus berupa gambar (JPG, JPEG, PNG).',
-            'logo.max'            => 'Ukuran berkas logo maksimal 2 MB.',
+            'name.required'         => 'Nama organisasi wajib diisi.',
+            'email.required'        => 'Alamat email wajib diisi.',
+            'email.unique'          => 'Email ini sudah terdaftar oleh organisasi lain.',
+            'password.required'     => 'Password akun wajib diisi.',
+            'password.min'          => 'Password minimal harus 8 karakter.',
+            'logo.image'            => 'Berkas logo harus berupa gambar (JPG, JPEG, PNG).',
+            'logo.max'              => 'Ukuran berkas logo maksimal 2 MB.',
             'sk_kepengurusan.mimes' => 'Berkas SK kepengurusan harus berupa PDF, JPG, atau PNG.',
-            'sk_kepengurusan.max' => 'Ukuran berkas SK kepengurusan maksimal 5 MB.',
+            'sk_kepengurusan.max'   => 'Ukuran berkas SK kepengurusan maksimal 5 MB.',
         ]);
 
         // Upload Logo ke storage/app/public/ormawa/logo
@@ -96,12 +105,14 @@ class OrmawaController extends Controller
             $skPath = $request->file('sk_kepengurusan')->store('ormawa/sk', 'public');
         }
 
-        // Simpan Ormawa dengan role 'ormawa'
+        $ormawaRoleId = Role::where('name', 'ormawa')->value('id');
+
+        // Simpan Ormawa dengan role_id 'ormawa'
         User::create([
             'name'                 => $validated['name'],
             'email'                => $validated['email'],
             'password'             => Hash::make($validated['password']),
-            'role'                 => 'ormawa',
+            'role_id'              => $ormawaRoleId,
             'status_akun'          => $validated['status_akun'],
             'fakultas_id'          => $validated['fakultas_id'] ?? null,
             'jenis_ormawa_id'      => $validated['jenis_ormawa_id'] ?? null,
@@ -120,7 +131,7 @@ class OrmawaController extends Controller
      */
     public function show(string $id)
     {
-        $ormawa = User::where('role', 'ormawa')
+        $ormawa = $this->ormawaQuery()
             ->with(['fakultas', 'jenisOrmawa', 'events.kategori', 'events.benefitSkp'])
             ->withCount('events')
             ->findOrFail($id);
@@ -133,7 +144,7 @@ class OrmawaController extends Controller
      */
     public function edit(string $id)
     {
-        $ormawa = User::where('role', 'ormawa')->findOrFail($id);
+        $ormawa = $this->ormawaQuery()->findOrFail($id);
         $fakultas = MasterFakultas::orderBy('nama_fakultas')->get();
         $jenisOrmawas = MasterJenisOrmawa::orderBy('nama_jenis')->get();
 
@@ -145,27 +156,27 @@ class OrmawaController extends Controller
      */
     public function update(Request $request, string $id)
     {
-        $ormawa = User::where('role', 'ormawa')->findOrFail($id);
+        $ormawa = $this->ormawaQuery()->findOrFail($id);
 
         $validated = $request->validate([
-            'name'                => 'required|string|max:255',
-            'email'               => 'required|email|max:255|unique:users,email,' . $ormawa->id,
-            'password'            => 'nullable|string|min:8',
-            'fakultas_id'         => 'nullable|exists:master_fakultas,id',
-            'jenis_ormawa_id'     => 'nullable|exists:master_jenis_ormawa,id',
-            'deskripsi_singkat'   => 'nullable|string|max:1000',
-            'status_akun'         => 'required|in:pending,verified,rejected',
-            'logo'                => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
-            'sk_kepengurusan'     => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
+            'name'              => 'required|string|max:255',
+            'email'             => 'required|email|max:255|unique:users,email,' . $ormawa->id,
+            'password'          => 'nullable|string|min:8',
+            'fakultas_id'       => 'nullable|exists:master_fakultas,id',
+            'jenis_ormawa_id'   => 'nullable|exists:master_jenis_ormawa,id',
+            'deskripsi_singkat' => 'nullable|string|max:1000',
+            'status_akun'       => 'required|in:pending,verified,rejected',
+            'logo'              => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
+            'sk_kepengurusan'   => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
         ], [
-            'name.required'       => 'Nama organisasi wajib diisi.',
-            'email.required'      => 'Alamat email wajib diisi.',
-            'email.unique'        => 'Email ini sudah digunakan oleh akun lain.',
-            'password.min'        => 'Password baru minimal harus 8 karakter.',
-            'logo.image'          => 'Berkas logo harus berupa gambar (JPG, JPEG, PNG).',
-            'logo.max'            => 'Ukuran berkas logo maksimal 2 MB.',
+            'name.required'         => 'Nama organisasi wajib diisi.',
+            'email.required'        => 'Alamat email wajib diisi.',
+            'email.unique'          => 'Email ini sudah digunakan oleh akun lain.',
+            'password.min'          => 'Password baru minimal harus 8 karakter.',
+            'logo.image'            => 'Berkas logo harus berupa gambar (JPG, JPEG, PNG).',
+            'logo.max'              => 'Ukuran berkas logo maksimal 2 MB.',
             'sk_kepengurusan.mimes' => 'Berkas SK kepengurusan harus berupa PDF, JPG, atau PNG.',
-            'sk_kepengurusan.max' => 'Ukuran berkas SK kepengurusan maksimal 5 MB.',
+            'sk_kepengurusan.max'   => 'Ukuran berkas SK kepengurusan maksimal 5 MB.',
         ]);
 
         $updateData = [
@@ -178,7 +189,7 @@ class OrmawaController extends Controller
         ];
 
         // Jika password diisi, perbarui password
-        if (!empty($validated['password'])) {
+        if (! empty($validated['password'])) {
             $updateData['password'] = Hash::make($validated['password']);
         }
 
@@ -210,7 +221,7 @@ class OrmawaController extends Controller
      */
     public function verify(string $id)
     {
-        $ormawa = User::where('role', 'ormawa')->findOrFail($id);
+        $ormawa = $this->ormawaQuery()->findOrFail($id);
         $ormawa->update(['status_akun' => 'verified']);
 
         return back()->with('success', "Akun organisasi \"{$ormawa->name}\" berhasil DIVERIFIKASI.");
@@ -221,7 +232,7 @@ class OrmawaController extends Controller
      */
     public function reject(string $id)
     {
-        $ormawa = User::where('role', 'ormawa')->findOrFail($id);
+        $ormawa = $this->ormawaQuery()->findOrFail($id);
         $ormawa->update(['status_akun' => 'rejected']);
 
         return back()->with('success', "Akun organisasi \"{$ormawa->name}\" telah DITOLAK / DINONAKTIFKAN.");
@@ -232,7 +243,7 @@ class OrmawaController extends Controller
      */
     public function destroy(string $id)
     {
-        $ormawa = User::where('role', 'ormawa')->findOrFail($id);
+        $ormawa = $this->ormawaQuery()->findOrFail($id);
 
         // Proteksi integritas relasi: jangan hapus jika Ormawa sudah memiliki event di sistem
         if ($ormawa->events()->exists()) {
