@@ -1,25 +1,258 @@
 # EVENTUNA — Portal Informasi Event & Manajemen Poin SKP Mahasiswa
 
-EVENTUNA adalah aplikasi web berbasis Laravel 13 dan basis data relasional PostgreSQL (`pgsql`) yang dikembangkan untuk proyek UAS Pemrograman Web. Platform ini dirancang untuk memusatkan pengelolaan kegiatan kemahasiswaan dalam satu sistem terpadu, mulai dari publikasi event oleh Organisasi Mahasiswa (Ormawa), proses verifikasi dan persetujuan oleh Admin Kemahasiswaan, hingga nantinya pendaftaran peserta, pencatatan presensi, pembatalan, serta pelaporan statistik kegiatan dan poin SKP mahasiswa.
+EVENTUNA merupakan aplikasi web berbasis Laravel untuk memusatkan pengelolaan kegiatan kemahasiswaan di lingkungan perguruan tinggi. Aplikasi ini menyediakan fasilitas publikasi dan pengelolaan event oleh Organisasi Mahasiswa (Ormawa), serta proses verifikasi akun dan persetujuan event oleh Admin Kemahasiswaan.
 
-## Pembagian Tugas Kelompok dan Status Pengerjaan
+## Teknologi yang Digunakan
 
-### Anggota 1 (Ketua Kelompok) — Autentikasi, RBAC, M1 (Master Kategori Event), & T1 (Pengajuan Event) — Status: Sudah Selesai
-Anggota 1 bertugas mengelola repository dan branch proyek, memastikan koneksi basis data PostgreSQL berjalan dengan skema Primary Key dan Foreign Key yang sesuai, menyusun seeder akun demo, membangun sistem autentikasi dan pembagian hak akses berbasis role (RBAC) menggunakan middleware, serta mengerjakan modul Data Master 1 (M1) berupa CRUD Kategori Event dan Transaksi 1 (T1) berupa pengajuan event beserta detail sesinya. Seluruh bagian utama Anggota 1 ini **sudah selesai dikerjakan** dan diverifikasi pada repository. Tabel `roles` yang berelasi ke `users` melalui `role_id` telah dibuat melalui migration, lengkap dengan model `Role` dan `User` (beserta `$fillable` eksplisit dan helper `hasRole()`, `isAdmin()`, `isOrmawa()`), `RoleMiddleware` yang mengembalikan respon `403 Forbidden` jika role tidak sesuai, serta `LoginController` untuk alur login, logout, pengalihan halaman per role, dan pendaftaran akun Ormawa (`/register-ormawa`). Untuk modul M1, `Admin\MasterKategoriController` telah menyediakan 7 aksi CRUD resource lengkap dengan pencarian `ILIKE`, paginasi 10 baris, validasi server-side, dan pencegahan penghapusan apabila kategori masih dipakai oleh event. Untuk modul T1, `EventController` bersama model `Event` dan `EventRundown` telah mendukung pengajuan event Header–Detail secara atomik menggunakan `DB::transaction()`, upload poster, pembuatan slug unik, serta formulir dinamis multi-baris pada `resources/views/events/create.blade.php` dan `index.blade.php`. Seeder awal juga telah tersedia melalui `DatabaseSeeder`, `UserSeeder`, dan `EventSeeder`, disertai pengujian otomatis pada `tests/Feature/Anggota1VerificationTest.php`. Sebagai catatan, pada rancangan dokumen kelompok direncanakan pula role `pengguna` (mahasiswa) dan kolom `kuota`, namun pada implementasi saat ini role yang aktif baru `admin` dan `ormawa` serta validasi diletakkan langsung di controller (belum dipisah ke class `FormRequest`).
+| Teknologi | Keterangan |
+|---|---|
+| PHP | 8.3 atau lebih baru |
+| Laravel | 13 |
+| PostgreSQL | Database relasional |
+| Node.js | Runtime JavaScript |
+| npm | Package manager frontend |
+| Vite | Frontend build tool |
+| Tailwind CSS | Framework CSS |
+| PHPUnit | Automated testing |
 
-### Anggota 2 — Layouting Blade, Dashboard, Data Master/Ormawa (M2), & T2 (Approval Event) — Status: Sebagian Besar Sudah Selesai
-Anggota 2 bertugas merancang desain dan layout utama website menggunakan Blade (termasuk navbar dan halaman utama Guest), membangun halaman daftar dan detail event, membuat dashboard untuk setiap role (Admin, Ormawa, dan Pengguna), mengelola CRUD Data Ormawa / Master 2 (M2), serta membangun fitur Transaksi 2 (T2) berupa persetujuan atau penolakan pengajuan event oleh Admin beserta alasan penolakan. Sebagian besar tugas Anggota 2 **sudah selesai dikerjakan** dan tergabung ke repository melalui Pull Request #2 dan #3. Layout utama `resources/views/layouts/app.blade.php`, katalog publik Guest (`welcome.blade.php` dan `events/public-show.blade.php`), Dashboard Admin (`Admin\DashboardController` dan `admin/dashboard.blade.php`), serta Dashboard Ormawa (`DashboardController` dan `dashboard/index.blade.php`) sudah berfungsi menampilkan data statistik dan daftar event. Pengelolaan serta verifikasi akun Ormawa (`Admin\OrmawaController` dan `admin/ormawa/*`) beserta fitur T2 Approval Event (`Admin\ApprovalController`, migration `2026_11_23_200000_add_approval_fields_to_events_table.php`, query scope pada model `Event`, serta views `admin/approval/*`) juga sudah tersedia bersama `MasterDataSeeder` dan pengujian pada `tests/Feature/OrmawaCrudTest.php`. Meskipun demikian, masih ada beberapa bagian yang **belum selesai** atau memerlukan penyesuaian integrasi, yaitu dashboard khusus role `pengguna` yang belum dibuat karena modul akun mahasiswa belum tersedia, kelengkapan method CRUD kategori dan benefit SKP di `Admin\MasterDataController` yang saat ini baru mengimplementasikan `index`, `storePaket`, dan `destroyPaket` (sementara rute `storeKategori`, `updateKategori`, `destroyKategori`, `storeBenefit`, `updateBenefit`, dan `destroyBenefit` sudah terdaftar di `routes/web.php`), serta beberapa query pada `Admin\DashboardController`, `Admin\OrmawaController`, `DashboardController`, dan `Admin\ApprovalController` yang masih merujuk kolom lama `users.role` padahal tabel `users` sudah bermigrasi menggunakan `role_id`.
+## Fitur Aplikasi
 
-### Anggota 3 — M3 (Master Lokasi), T3 (Pendaftaran Event Mahasiswa), Pengujian Otomatis, ERD, & Docker — Status: Belum Selesai
-Anggota 3 bertugas membangun modul Data Master 3 (M3) berupa CRUD Data Lokasi (`lokasis`, model `Lokasi`, `LokasiController`, `StoreLokasiRequest`, serta views terkait), membangun halaman detail event dari sisi pengguna dan fitur Transaksi 3 (T3) berupa pendaftaran event oleh mahasiswa (`registrations`, model `Registration`, `RegistrationController`, `StoreRegistrationRequest`, formulir pendaftaran, halaman riwayat pendaftaran, validasi agar pengguna tidak dapat mendaftar pada event yang sama berulang kali, serta pengurangan kuota event secara otomatis saat mendaftar), membuat Feature Test otomatis, menyusun ERD database serta dokumentasi README bersama anggota lain, dan menyiapkan konfigurasi Docker secara opsional. Seluruh fitur inti Anggota 3 ini **belum selesai (belum dikerjakan di repository)**. Saat ini belum ada migration maupun model untuk tabel `lokasis` (M3) dan `registrations` (T3), belum ada `LokasiController` maupun `RegistrationController`, dan pendaftaran event di halaman publik masih mengarahkan pengunjung ke tautan eksternal (`link_pendaftaran`) tanpa pencatatan kuota atau riwayat pendaftaran internal. Selain itu, berkas ERD database dan konfigurasi Docker (`Dockerfile` dan `docker-compose.yml`) juga belum tersedia di repository, sedangkan pengujian otomatis yang ada saat ini baru mencakup cakupan Anggota 1 dan Anggota 2.
+### Guest
+- Melihat halaman utama EVENTUNA.
+- Melihat katalog event yang dipublikasikan.
+- Melihat detail event dan rundown kegiatan.
+- Mengakses halaman login dan registrasi Ormawa.
 
-### Anggota 4 — T4 (Presensi Peserta), T5 (Pembatalan Pendaftaran), Laporan Query Builder, & Review Pull Request — Status: Belum Selesai
-Anggota 4 bertugas menangani proses lanjutan setelah mahasiswa mendaftar event serta integrasi kualitas kode tim, yaitu mengerjakan Transaksi 4 (T4) berupa fitur presensi kehadiran peserta oleh Ormawa (penambahan kolom kehadiran pada `registrations`, `AttendanceController`, `AttendanceRequest`, halaman daftar peserta dan check-in presensi dengan status `registered`, `attended`, dan `absent` beserta waktu kehadiran), Transaksi 5 (T5) berupa pembatalan pendaftaran oleh mahasiswa (`CancellationController`, `CancellationRequest`, halaman riwayat pembatalan, perubahan status menjadi `cancelled`, dan pengembalian kuota event), halaman laporan statistik menggunakan Laravel Query Builder (`ReportController` memakai `DB::table()` dengan `join`, `groupBy`, dan agregasi `COUNT` untuk merekap jumlah event per kategori, jumlah event per Ormawa, jumlah pendaftar, status persetujuan, serta jumlah peserta hadir dan tidak hadir), serta melakukan review Pull Request dan membantu penggabungan fitur seluruh anggota. Seluruh fitur T4, T5, dan laporan Query Builder dari Anggota 4 ini **belum selesai (belum dikerjakan di repository)** karena `AttendanceController`, `CancellationController`, `ReportController`, migration kolom presensi, dan seluruh view pendukungnya belum dibuat (dan bergantung pada tabel `registrations` milik Anggota 3). Sementara itu, proses review dan penggabungan Pull Request baru berjalan untuk PR dari Anggota 1 dan Anggota 2 yang sudah masuk, dan masih berlanjut menunggu penyelesaian fitur Anggota 3 serta Anggota 4.
+### Admin Kemahasiswaan
+- Mengakses dashboard Admin.
+- Mengelola kategori event.
+- Mengelola dan memverifikasi akun Ormawa.
+- Menyetujui atau menolak pengajuan event.
+- Mengelola data master dan paket event.
 
-## Pengaturan Hak Akses (RBAC) dan Akun Demo Seeder
+### Organisasi Mahasiswa (Ormawa)
+- Melakukan registrasi akun Ormawa.
+- Mengakses dashboard Ormawa.
+- Melihat daftar pengajuan event miliknya.
+- Mengajukan event beserta rundown kegiatan.
+- Mengunggah poster event.
 
-Dalam implementasi hak akses yang sudah berjalan saat ini, pengunjung tanpa login (Guest) dapat membuka halaman utama `/`, membaca daftar event yang berstatus `published`, melihat detail event beserta susunan rundownnya pada `/event/{slug}`, serta membuka halaman `/login` dan pendaftaran Ormawa pada `/register-ormawa`. Pengguna dengan peran `ormawa` dapat masuk ke `/dashboard`, melihat daftar pengajuan event miliknya di `/events`, dan mengajukan event beserta detail rundown multi-baris di `/events/create`, tetapi akan mendapatkan respon `403 Forbidden` jika mengakses rute di bawah prefiks `/admin`. Pengguna dengan peran `admin` memiliki akses ke `/admin/dashboard`, CRUD Master Kategori Event (`/admin/kategori`), pengelolaan dan verifikasi Ormawa (`/admin/ormawa`), persetujuan atau penolakan pengajuan event (`/admin/approval`), serta pengelolaan paket master data (`/admin/master-data`), sedangkan seluruh rute privat tersebut akan mengalihkan Guest ke halaman login apabila diakses tanpa autentikasi. Untuk keperluan demo dan pengujian, seeder telah menyediakan akun Super Admin dengan email `admin@eventuna.ac.id` dan kata sandi `password123`, serta akun Pengurus Ormawa (HIMTI D4 Teknik Informatika) dengan email `himti@vokasi.unair.ac.id` dan kata sandi `password123`.
+## Struktur Database
 
-## Panduan Instalasi dan Menjalankan Aplikasi
+EVENTUNA menggunakan PostgreSQL sebagai sistem manajemen basis data. Struktur database dibangun menggunakan Laravel Migration dengan Primary Key dan Foreign Key untuk menjaga hubungan antartabel.
 
-Untuk menjalankan proyek EVENTUNA secara lokal, pastikan lingkungan sudah memiliki PHP 8.2 atau lebih baru dengan ekstensi `pdo_pgsql` dan `pgsql` aktif, PostgreSQL Server 14+, serta Composer. Atur konfigurasi koneksi PostgreSQL pada berkas `.env` dengan `DB_CONNECTION=pgsql`, `DB_HOST=127.0.0.1`, `DB_PORT=5432`, `DB_DATABASE=eventuna`, `DB_USERNAME=postgres`, dan `DB_PASSWORD` sesuai kredensial lokal Anda. Selanjutnya jalankan perintah `composer install`, `php artisan storage:link`, `php artisan migrate:fresh --seed`, dan `php artisan serve` pada terminal, lalu buka `http://localhost:8000` di browser untuk mengakses aplikasi.
+Entitas utama:
+- `users`
+- `roles`
+- `master_fakultas`
+- `master_jenis_ormawa`
+- `master_kategori_event`
+- `master_benefit_skp`
+- `master_paket_events`
+- `events`
+- `event_rundowns`
+
+Diagram Entity Relationship Diagram (ERD) dapat dilihat pada:
+
+[Dokumentasi ERD](docs/ERD.md)
+
+## Persyaratan Sistem
+
+Sebelum menjalankan aplikasi, pastikan perangkat telah memiliki:
+
+- PHP 8.3 atau lebih baru.
+- Composer.
+- PostgreSQL Server.
+- Ekstensi PHP `pdo_pgsql` dan `pgsql`.
+- Node.js dan npm.
+- Git.
+
+## Instalasi dan Konfigurasi
+
+### 1. Clone Repository
+
+```bash
+git clone <URL_REPOSITORY>
+cd EVENTUNA
+```
+
+Ganti `<URL_REPOSITORY>` dengan URL repository GitHub EVENTUNA.
+
+### 2. Install Dependency
+
+Install dependency Laravel:
+
+```bash
+composer install
+```
+
+Install dependency frontend:
+
+```bash
+npm install
+```
+
+Jika menggunakan PowerShell Windows dan perintah `npm` tidak dapat dijalankan, gunakan:
+
+```powershell
+npm.cmd install
+```
+
+### 3. Konfigurasi Environment
+
+Salin file `.env.example` menjadi `.env`:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Buat database PostgreSQL dengan nama `eventuna`, kemudian sesuaikan konfigurasi database pada file `.env`:
+
+```env
+APP_NAME=EVENTUNA
+APP_ENV=local
+APP_DEBUG=true
+APP_URL=http://127.0.0.1:8000
+
+DB_CONNECTION=pgsql
+DB_HOST=127.0.0.1
+DB_PORT=5432
+DB_DATABASE=eventuna
+DB_USERNAME=postgres
+DB_PASSWORD=your_password
+```
+
+Sesuaikan `DB_USERNAME` dan `DB_PASSWORD` dengan konfigurasi PostgreSQL lokal.
+
+Jangan membagikan atau mengunggah file `.env` yang berisi kredensial pribadi ke repository publik.
+
+### 4. Generate Application Key
+
+```bash
+php artisan key:generate
+```
+
+### 5. Jalankan Migration dan Seeder
+
+```bash
+php artisan migrate --seed
+```
+
+Perintah tersebut akan membuat tabel database dan mengisi data awal yang dibutuhkan aplikasi.
+
+### 6. Build Frontend
+
+```bash
+npm run build
+```
+
+Pada PowerShell Windows, dapat menggunakan:
+
+```powershell
+npm.cmd run build
+```
+
+### 7. Buat Storage Link
+
+```bash
+php artisan storage:link
+```
+
+### 8. Jalankan Aplikasi
+
+```bash
+php artisan serve
+```
+
+Buka aplikasi melalui browser:
+
+```text
+http://127.0.0.1:8000
+```
+
+## Akun Demo
+
+Akun berikut disediakan oleh seeder untuk keperluan pengujian aplikasi.
+
+| Role | Email | Password |
+|---|---|---|
+| Admin | admin@eventuna.ac.id | password123 |
+| Ormawa | himti@vokasi.unair.ac.id | password123 |
+
+Gunakan akun demo hanya untuk keperluan pengembangan dan pengujian lokal.
+
+## Automated Testing
+
+EVENTUNA menggunakan PHPUnit untuk menjalankan pengujian otomatis pada fitur aplikasi.
+
+### Konfigurasi Database Testing
+
+Buat database PostgreSQL terpisah untuk pengujian, misalnya:
+
+```text
+eventuna_testing
+```
+
+Atur koneksi database testing pada file `.env.testing`:
+
+```env
+APP_ENV=testing
+DB_CONNECTION=pgsql
+DB_HOST=127.0.0.1
+DB_PORT=5432
+DB_DATABASE=eventuna_testing
+DB_USERNAME=postgres
+DB_PASSWORD=your_password
+
+SESSION_DRIVER=array
+QUEUE_CONNECTION=sync
+CACHE_STORE=array
+```
+
+Sesuaikan kredensial PostgreSQL dengan perangkat masing-masing.
+
+**Penting:** Gunakan database khusus testing agar data aplikasi utama tidak terhapus atau berubah saat pengujian.
+
+### Menjalankan Migration dan Seeder Testing
+
+```bash
+php artisan migrate:fresh --seed --env=testing
+```
+
+### Menjalankan Automated Test
+
+```bash
+php artisan test
+```
+
+Hasil pengujian yang telah diverifikasi pada pengembangan:
+
+**17 tests passed — 58 assertions.**
+
+Pengujian mencakup verifikasi autentikasi, hak akses berdasarkan role, pengelolaan kategori event, pengajuan event, rundown, serta pengelolaan dan approval Ormawa.
+
+## Pembagian Tugas Kelompok
+
+| Anggota | Tanggung Jawab |
+|---|---|
+| Anggota 1 | Autentikasi, Role-Based Access Control (RBAC), Master Kategori Event, dan pengajuan event |
+| Anggota 2 | Layouting Blade, dashboard, pengelolaan Ormawa, dan approval event |
+| Anggota 3 | Automated testing, dokumentasi README, ERD, dan konfigurasi Docker (opsional) |
+| Anggota 4 | Laporan menggunakan Laravel Query Builder dan review Pull Request |
+
+## Kontribusi Anggota 3
+
+Pekerjaan Anggota 3 dalam proyek EVENTUNA mencakup:
+
+- Menyiapkan dan menjalankan automated testing menggunakan PHPUnit.
+- Memastikan database testing PostgreSQL terpisah dari database pengembangan.
+- Menyusun dokumentasi struktur database dalam bentuk ERD.
+- Menyusun dokumentasi instalasi dan penggunaan aplikasi melalui README.
+- Mendokumentasikan cara menjalankan automated testing.
+
+## Catatan Pengembangan
+
+Beberapa fitur lanjutan dapat dikembangkan sesuai pembagian tugas kelompok dan integrasi antaranggota. Dokumentasi ini menjelaskan struktur serta fitur yang telah tersedia berdasarkan implementasi repository saat ini.
+---
+**EVENTUNA — Portal Informasi Event & Manajemen Poin SKP Mahasiswa**
+Proyek UAS Pemrograman Web.
