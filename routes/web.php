@@ -10,6 +10,9 @@ use App\Http\Controllers\Admin\OrmawaController;
 use App\Http\Controllers\Admin\ApprovalController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\MasterKategoriController;
+use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\CancellationController;
+use App\Http\Controllers\ReportController;
 
 // ==========================================
 // HALAMAN PUBLIK / GUEST
@@ -128,4 +131,30 @@ Route::middleware(['auth', 'role:admin'])
             Route::delete('/paket/{id}', [MasterDataController::class, 'destroyPaket'])
                 ->name('paket.destroy');
         });
+    });
+
+// Presensi Ormawa
+
+Route::middleware(['auth', 'role:ormawa'])->group(function () {
+    Route::get('/presensi', [AttendanceController::class, 'index'])
+        ->name('presensi/index');
+    Route::patch('/presensi/{id}', [AttendanceController::class, 'update'])
+        ->name('presensi.update');
+});
+
+// Riwayat Pembatalan pengguna
+Route::middleware(['auth'])->group(function () {
+    Route::get('/pembatalan', [CancellationController::class, 'index'])
+        ->name('pembatalan/index');
+    Route::patch('/presensi/{id}/cancel', [CancellationController::class, 'cancel'])
+        ->name('pembatalan.cancel');
+});
+
+// Statistik Event oleh Admin
+Route::middleware(['auth', 'role:admin'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+        Route::get('/laporan', [ReportController::class, 'index'])
+            ->name('laporan.index');
     });
