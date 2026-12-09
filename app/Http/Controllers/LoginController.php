@@ -14,13 +14,13 @@ class LoginController extends Controller
 {
     /**
      * Menampilkan halaman login untuk Ormawa & Super Admin.
-     * Jika sudah terautentikasi, otomatis dialihkan berdasarkan role.
+     * Jika sudah login, pengguna diarahkan sesuai role.
      */
     public function index()
     {
         if (Auth::check()) {
             return Auth::user()->hasRole('admin')
-                ? redirect()->route('admin.kategori.index')
+                ? redirect()->route('admin.dashboard')
                 : redirect()->route('dashboard');
         }
 
@@ -28,7 +28,7 @@ class LoginController extends Controller
     }
 
     /**
-     * Memproses otentikasi akun & pengalihan sesuai role (RBAC).
+     * Memproses login dan pengalihan sesuai role pengguna.
      */
     public function authenticate(Request $request)
     {
@@ -43,6 +43,7 @@ class LoginController extends Controller
             // Verifikasi status akun pengurus Ormawa
             if ($user->hasRole('ormawa') && $user->status_akun !== 'verified') {
                 Auth::logout();
+
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
 
@@ -50,16 +51,19 @@ class LoginController extends Controller
                     ? 'Akun Ormawa Anda masih menunggu verifikasi dari Bagian Kemahasiswaan.'
                     : 'Pengajuan akun Ormawa Anda ditolak. Silakan hubungi Kemahasiswaan.';
 
-                return back()->withErrors(['email' => $pesan])->onlyInput('email');
+                return back()
+                    ->withErrors(['email' => $pesan])
+                    ->onlyInput('email');
             }
 
             $request->session()->regenerate();
 
-            // Pengalihan halaman tujuan sesuai role pengguna
+            // Admin langsung masuk ke Dashboard Admin
             if ($user->hasRole('admin')) {
-                return redirect()->intended(route('admin.kategori.index'));
+                return redirect()->route('admin.dashboard');
             }
 
+            // Ormawa masuk ke Dashboard Ormawa
             return redirect()->intended(route('dashboard'));
         }
 
@@ -69,7 +73,7 @@ class LoginController extends Controller
     }
 
     /**
-     * Menampilkan formulir pendaftaran akun Ormawa baru.
+     * Menampilkan formulir pendaftaran akun Ormawa.
      */
     public function showRegister()
     {
@@ -80,7 +84,7 @@ class LoginController extends Controller
     }
 
     /**
-     * Menyimpan data pendaftaran akun Ormawa baru.
+     * Menyimpan pendaftaran akun Ormawa.
      */
     public function storeRegister(Request $request)
     {
@@ -89,14 +93,19 @@ class LoginController extends Controller
             'email'                => 'required|email|unique:users,email',
             'password'             => 'required|string|min:8|confirmed',
             'fakultas_id'          => 'required|exists:master_fakultas,id',
-            'jenis_ormawa_id'      => 'required|exists:master_jenis_ormawa,id',
+
+            // Sesuaikan nama tabel dengan migration proyek.
+            'jenis_ormawa_id'      => 'required|exists:master_jenis_ormawas,id',
+
             'deskripsi_singkat'    => 'nullable|string|max:500',
             'sk_kepengurusan_path' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:2048',
         ]);
 
         $skPath = null;
+
         if ($request->hasFile('sk_kepengurusan_path')) {
-            $skPath = $request->file('sk_kepengurusan_path')->store('sk-ormawa', 'public');
+            $skPath = $request->file('sk_kepengurusan_path')
+                ->store('sk-ormawa', 'public');
         }
 
         $ormawaRole = Role::firstOrCreate(
@@ -116,18 +125,23 @@ class LoginController extends Controller
             'sk_kepengurusan_path' => $skPath,
         ]);
 
-        return redirect()->route('login')->with('success', 'Pendaftaran akun Ormawa berhasil! Silakan masuk menggunakan email dan kata sandi Anda.');
+        return redirect()
+            ->route('login')
+            ->with('success', 'Pendaftaran akun Ormawa berhasil! Silakan masuk menggunakan email dan kata sandi Anda.');
     }
 
     /**
-     * Memproses logout pengguna dan menghancurkan sesi.
+     * Memproses logout pengguna.
      */
     public function logout(Request $request)
     {
         Auth::logout();
+
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login')->with('success', 'Anda telah berhasil keluar dari sistem.');
+        return redirect()
+            ->route('login')
+            ->with('success', 'Anda telah berhasil keluar dari sistem.');
     }
 }
