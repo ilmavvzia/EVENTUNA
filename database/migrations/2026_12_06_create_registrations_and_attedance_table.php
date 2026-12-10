@@ -14,8 +14,6 @@ return new class extends Migration
                 $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
                 $table->foreignId('event_id')->constrained('events')->cascadeOnDelete();
                 $table->enum('status_pendaftaran', ['terdaftar', 'dibatalkan'])->default('terdaftar');
-                $table->enum('status_kehadiran', ['belum_hadir', 'hadir', 'tidak_hadir'])->default('belum_hadir');
-                $table->timestamp('waktu_hadir')->nullable();
                 $table->text('alasan_pembatalan')->nullable();
                 $table->timestamp('waktu_dibatalkan')->nullable();
                 $table->timestamps();

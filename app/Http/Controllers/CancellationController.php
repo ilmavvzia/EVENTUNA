@@ -12,7 +12,7 @@ class CancellationController extends Controller
     public function index()
     {
         $registrations = Registration::with('event')
-            ->where('user_id', Auth::id)()
+            ->where('user_id', Auth::id())
             ->latest()
             ->paginate(10);
 

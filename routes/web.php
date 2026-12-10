@@ -10,7 +10,7 @@ use App\Http\Controllers\Admin\OrmawaController;
 use App\Http\Controllers\Admin\ApprovalController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\MasterKategoriController;
-use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\CancellationController;
 use App\Http\Controllers\ReportController;
 
@@ -133,21 +133,19 @@ Route::middleware(['auth', 'role:admin'])
         });
     });
 
-// Presensi Ormawa
+// Feedback
 
-Route::middleware(['auth', 'role:ormawa'])->group(function () {
-    Route::get('/presensi', [AttendanceController::class, 'index'])
-        ->name('presensi/index');
-    Route::patch('/presensi/{id}', [AttendanceController::class, 'update'])
-        ->name('presensi.update');
-});
+    Route::get('/feedback', [FeedbackController::class, 'index'])->name('feedback.index');
+    Route::post('/feedback', [FeedbackController::class, 'store'])->name('feedback.store');    
 
 // Riwayat Pembatalan pengguna
 Route::middleware(['auth'])->group(function () {
-    Route::get('/pembatalan', [CancellationController::class, 'index'])
-        ->name('pembatalan/index');
-    Route::patch('/presensi/{id}/cancel', [CancellationController::class, 'cancel'])
-        ->name('pembatalan.cancel');
+    Route::delete('/feedback/{feedback}', [FeedbackController::class, 'destroy'])
+    ->name('feedback.destroy');
+Route::get('/pembatalan', [CancellationController::class, 'index'])
+    ->name('pembatalan/index');
+Route::patch('/pembatalan/{id}/cancel', [CancellationController::class, 'cancel'])
+    ->name('pembatalan.cancel');
 });
 
 // Statistik Event oleh Admin
