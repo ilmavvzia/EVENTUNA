@@ -16,7 +16,6 @@ class Registration extends Model
         'user_id',
         'event_id',
         'status_pendaftaran',
-        'status_kehadiran',
         'alasan_pembatalan',
         'waktu_dibatalkan',
     ];
