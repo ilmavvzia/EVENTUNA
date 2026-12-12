@@ -8,9 +8,9 @@
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-slate-200">
         <div>
             <div class="flex items-center gap-2">
-                <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Laporan Statistik Pendaftar & Kehadiran</h1>
+                <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Laporan Statistik Pendaftar, Feedback & Pembatalan</h1>
             </div>
-            <p class="text-sm text-slate-500 mt-1">Rekapitulasi jumlah pendaftar aktif, peserta hadir, tidak hadir, serta pembatalan per kegiatan.</p>
+            <p class="text-sm text-slate-500 mt-1">Rekapitulasi jumlah pendaftar aktif, pembatalan, serta feedback peserta.</p>
         </div>
 
         <form method="GET" action="{{ route('admin.laporan.index') }}" class="flex items-center gap-2 w-full sm:w-auto">
@@ -44,15 +44,15 @@
         </div>
 
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-            <div class="text-xs font-bold uppercase tracking-wider text-emerald-600">Peserta Hadir</div>
-            <div class="text-3xl font-extrabold text-emerald-700 mt-2">{{ $ringkasan->peserta_hadir ?? 0 }}</div>
-            <div class="text-xs text-slate-400 mt-1">Tercatat hadir pada presensi</div>
+            <div class="text-xs font-bold uppercase tracking-wider text-emerald-600">Total Feedback</div>
+            <div class="text-3xl font-extrabold text-emerald-700 mt-2">{{ $ringkasan->total_feedback }}</div>
+            <div class="text-xs text-slate-400 mt-1">Feedback & komentar masuk</div>
         </div>
 
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-            <div class="text-xs font-bold uppercase tracking-wider text-amber-600">Tidak / Belum Hadir</div>
-            <div class="text-3xl font-extrabold text-amber-600 mt-2">{{ $ringkasan->peserta_tidak_hadir ?? 0 }}</div>
-            <div class="text-xs text-slate-400 mt-1">Belum melakukan presensi</div>
+            <div class="text-xs font-bold uppercase tracking-wider text-amber-600">Rata-rata Rating</div>
+            <div class="text-3xl font-extrabold text-amber-600 mt-2">{{ $ringkasan->rata_rating }}</div>
+            <div class="text-xs text-slate-400 mt-1">Penilaian kepuasan peserta</div>
         </div>
 
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
@@ -64,7 +64,7 @@
 
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
         <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-            <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Rekapitulasi Kehadiran & Pembatalan per Event</h2>
+            <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Rekapitulasi Feedback & Pembatalan per Event</h2>
             <span class="text-xs text-slate-500">Total: {{ $laporanEvent->count() }} Event</span>
         </div>
 
@@ -77,8 +77,8 @@
                         <th class="py-3.5 px-4 font-semibold">Kategori</th>
                         <th class="py-3.5 px-4 font-semibold">Tanggal</th>
                         <th class="py-3.5 px-4 font-semibold text-center">Pendaftar Aktif</th>
-                        <th class="py-3.5 px-4 font-semibold text-center">Hadir</th>
-                        <th class="py-3.5 px-4 font-semibold text-center">Tidak Hadir</th>
+                        <th class="py-3.5 px-4 font-semibold text-center">Total Feedback</th>
+                        <th class="py-3.5 px-4 font-semibold text-center">Rata-rata Rating</th>
                         <th class="py-3.5 px-4 font-semibold text-center">Dibatalkan</th>
                     </tr>
                 </thead>
@@ -105,12 +105,12 @@
                             </td>
                             <td class="py-4 px-4 text-center">
                                 <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-700">
-                                    {{ $row->total_hadir }}
+                                    {{ $row->total_feedback }}
                                 </span>
                             </td>
                             <td class="py-4 px-4 text-center">
                                 <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-50 text-amber-700">
-                                    {{ $row->total_tidak_hadir }}
+                                    {{ $row->rata_rating ?? '-'  }} / 5
                                 </span>
                             </td>
                             <td class="py-4 px-4 text-center">

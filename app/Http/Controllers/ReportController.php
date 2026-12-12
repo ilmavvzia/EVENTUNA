@@ -9,23 +9,26 @@ class ReportController extends Controller
 {
     public function index(Request $request)
     {
+        $kategoriId = $request->input('kategori_id');
         $laporanEvent = DB::table('events')
+        
             ->leftJoin('master_kategori_event', 'events.kategori_id', '=', 'master_kategori_event.id')
             ->leftJoin('users as penyelenggara', 'events.user_id', '=', 'penyelenggara.id')
             ->leftJoin('registrations', 'events.id', '=', 'registrations.event_id')
+            ->leftJoin('feedbacks', 'events.id', '=', 'feedbacks.event_id')
             ->select(
                 'events.id',
                 'events.judul_event',
                 'events.tanggal_mulai',
                 'master_kategori_event.nama_kategori',
                 'penyelenggara.name as nama_ormawa',
-                DB::raw("COUNT(CASE WHEN registrations.status_pendaftaran = 'terdaftar' THEN 1 END) as total_pendaftar"),
-                DB::raw("COUNT(CASE WHEN registrations.status_pendaftaran = 'dibatalkan' THEN 1 END) as total_dibatalkan"),
-                DB::raw("COUNT(CASE WHEN registrations.status_pendaftaran = 'terdaftar' AND registrations.status_kehadiran = 'hadir' THEN 1 END) as total_hadir"),
-                DB::raw("COUNT(CASE WHEN registrations.status_pendaftaran = 'terdaftar' AND registrations.status_kehadiran != 'hadir' THEN 1 END) as total_tidak_hadir")
+                DB::raw("COUNT(DISTINCT CASE WHEN registrations.status_pendaftaran = 'terdaftar' THEN registrations.id END) as total_pendaftar"),
+                DB::raw("COUNT(DISTINCT CASE WHEN registrations.status_pendaftaran = 'dibatalkan' THEN registrations.id END) as total_dibatalkan"),
+                DB::raw("COUNT(DISTINCT feedbacks.id) as total_feedback"), 
+                DB::raw("ROUND(AVG(feedbacks.rating), 1) as rata_rating")
             )
-            ->when($request->filled('kategori'), function ($query) use ($request) {
-                $query->where('events.kategori_id', $request->kategori_id);
+            ->when($kategoriId, function ($query) use ($kategoriId) {
+                return $query->where('events.kategori_id', $kategoriId);
             })
             ->groupBy(
                 'events.id',
@@ -37,17 +40,15 @@ class ReportController extends Controller
             ->orderByDesc('events.tanggal_mulai')
             ->get();
 
-        $kategoriList = DB::table('master_kategori_event')->get();
+        $kategoriList = DB::table('master_kategori_event')->orderBy('nama_kategori')->get();
 
-        $ringkasan = DB::table('registrations')
-            ->select(
-                DB::raw("COUNT(CASE WHEN registrations.status_pendaftaran = 'terdaftar' THEN 1 END) as pendaftar_aktif"),
-                DB::raw("COUNT(CASE WHEN registrations.status_pendaftaran = 'dibatalkan' THEN 1 END) as pendaftar_batal"),
-                DB::raw("COUNT(CASE WHEN registrations.status_pendaftaran = 'terdaftar' AND status_kehadiran = 'hadir' THEN 1 END) as peserta_hadir"),
-                DB::raw("COUNT(CASE WHEN registrations.status_pendaftaran = 'terdaftar' AND status_kehadiran != 'hadir' THEN 1 END) as peserta_tidak_hadir")
-            )
-            ->first();
+        $ringkasan = (object) [
+            'pendaftar_aktif'   => DB::table('registrations')->where('status_pendaftaran', 'terdaftar')->count(),
+            'pendaftar_batal'  => DB::table('registrations')->where('status_pendaftaran', 'dibatalkan')->count(),
+            'total_feedback'    => DB::table('feedbacks')->count(),
+            'rata_rating'       => round(DB::table('feedbacks')->avg('rating') ?? 0, 1),
+        ];
 
-        return view('laporan.index', compact('laporanEvent', 'kategoriList', 'ringkasan'));
+        return view('laporan.index', compact('laporanEvent', 'kategoriList', 'kategoriId', 'ringkasan'));
     }
-};
+}
