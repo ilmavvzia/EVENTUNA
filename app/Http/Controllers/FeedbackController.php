@@ -3,36 +3,39 @@
 namespace App\Http\Controllers;
 
 use App\Models\Feedback;
+use App\Models\Event;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class FeedbackController extends Controller
 {
     public function index(Request $request)
     {
-        $eventId = $request->query('event_id');
+        $eventId = $request->input('event_id');
 
-        $semuaEvent = DB::table('events')
-            ->select('id', 'judul_event')
-            ->orderBy('judul_event')
+        $events = Event::whereIn('status_publikasi', ['published', 'closed'])
+            ->orderByDesc('tanggal_mulai')
             ->get();
 
-        $queryFeedback = Feedback::with('event')->latest();
+        $feedbacks = Feedback::with('event')
+            ->when($eventId, function ($query) use ($eventId) {
+                return $query->where('event_id', $eventId);
+            })
+            ->latest()
+            ->get();
 
-        if ($eventId) {
-            $queryFeedback->where('event_id', $eventId);
-        }
-
-        $feedbackList = $queryFeedback->get();
-
-        return view('feedback.index', compact('semuaEvent', 'feedbackList', 'eventId'));
+        return view('feedback.index', compact('events', 'feedbacks', 'eventId'));
     }
 
     public function store(Request $request)
     {
-        $request->validate([
-            'event_id'      => 'required|exists:events,id',
+        $validated = $request->validate([
+            'event_id'      => [
+                'required', 
+                Rule::exists('events', 'id')->where(function ($query) {
+                    $query->whereIn('status_publikasi', ['published', 'closed']);
+                }),
+            ],
             'nama_pengirim' => 'required|string|max:100',
             'nim'           => 'required|string|max:20',
             'rating'        => 'required|integer|min:1|max:5',
@@ -46,16 +49,9 @@ class FeedbackController extends Controller
             'komentar.min'              => 'Komentar minimal 3 karakter.',
         ]);
 
-        Feedback::create([
-            'user_id'       => Auth::id(),
-            'event_id'      => $request->event_id,
-            'nama_pengirim'  => $request->nama_pengirim,
-            'nim'           => $request->nim,
-            'rating'        => $request->rating,
-            'komentar'      => $request->komentar,
-        ]);
+        Feedback::create($validated);
 
-        return redirect()->route('feedback.index', ['event_id' => $request->event_id])
+        return redirect()->route('feedback.index')
             ->with('success', 'Feedback Anda berhasil dikirim.');
     }
 
@@ -63,7 +59,6 @@ class FeedbackController extends Controller
     {
         $feedback->delete();
 
-        return back()->with('success', 'Feedback berhasil dihapus.');
-
+        return redirect()->route('feedback.index')->with('success', 'Feedback berhasil dihapus.');
     }
 }

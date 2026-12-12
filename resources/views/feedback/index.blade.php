@@ -37,9 +37,10 @@
                         <select name="event_id" id="event_id" required
                             class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-purple-500 focus:outline-none">
                             <option value="">-- Pilih Event --</option>
-                            @foreach($semuaEvent as $ev)
-                                <option value="{{ $ev->id }}" {{ old('event_id', $eventId) == $ev->id ? 'selected' : '' }}>
-                                    {{ $ev->judul_event }}
+                            @foreach($events as $event)
+                                <option value="{{ $event->id }}" {{ old('event_id', $eventId) == $event->id ? 'selected' : '' }}>
+                                    {{ $event->judul_event }} — {{ \Carbon\Carbon::parse($event->tanggal_mulai)->format('d M Y') }}
+                                    {{ $event->status_publikasi === 'closed' ? '(Selesai)' : '' }}
                                 </option>
                             @endforeach
                         </select>
@@ -57,7 +58,7 @@
                        <label for="nim" class="block text-sm font-semibold text-slate-700 mb-1">NIM</label>
                         <input type="text" name="nim" id="nim"
                             value="{{ old('nim') }}"
-                            placeholder="Contoh: 152310713001"
+                            placeholder="Contoh: 43425xxxx"
                             class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-purple-500 focus:outline-none">
                     </div>
                     
@@ -94,7 +95,7 @@
                     <select name="event_id" onchange="this.form.submit()"
                         class="rounded-xl border border-slate-300 px-3 py-1.5 text-sm focus:border-purple-500 focus:outline-none">
                         <option value="">Semua Kegiatan</option>
-                        @foreach($semuaEvent as $ev)
+                        @foreach($events as $ev)
                             <option value="{{ $ev->id }}" {{ $eventId == $ev->id ? 'selected' : '' }}>
                                 {{ $ev->judul_event }}
                             </option>
@@ -103,7 +104,7 @@
                 </form>
             </div>
 
-            @forelse($feedbackList as $item)
+            @forelse($feedbacks as $item)
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
                     <div class="flex items-start justify-between gap-4">
                         <div>
