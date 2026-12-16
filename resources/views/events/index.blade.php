@@ -10,14 +10,14 @@
         <div>
             <div class="flex items-center gap-2">
                 <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">
-                    Transaksi T1
+                    Transaksi T1 &amp; T5
                 </span>
                 <h1 class="text-2xl font-bold text-slate-800">
                     Daftar Event Ormawa Anda
                 </h1>
             </div>
             <p class="text-sm text-slate-500 mt-1">
-                Riwayat pengajuan event dan status persetujuan dari Super Admin.
+                Riwayat pengajuan event, status persetujuan Super Admin, dan pembatalan event oleh Ormawa pengaju.
             </p>
         </div>
 
@@ -41,6 +41,17 @@
         </div>
     @endif
 
+    @if($errors->any())
+        <div class="mb-5 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm">
+            <div class="font-bold mb-1">Periksa kembali input Anda:</div>
+            <ul class="list-disc list-inside space-y-1">
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     <!-- Informasi Status -->
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
 
@@ -59,9 +70,9 @@
         </div>
 
         <div class="bg-rose-50 border border-rose-200 rounded-xl p-4">
-            <div class="text-xs font-semibold text-rose-700">Ditolak</div>
+            <div class="text-xs font-semibold text-rose-700">Ditolak / Dibatalkan</div>
             <div class="text-sm text-rose-800 mt-1">
-                Periksa alasan penolakan dari Super Admin.
+                Periksa alasan penolakan atau pembatalan event.
             </div>
         </div>
 
@@ -133,10 +144,20 @@
                                 </span>
                             </td>
 
-                            <!-- Status Approval -->
+                            <!-- Status Approval & Pembatalan -->
                             <td class="py-4 px-5 text-center">
 
-                                @if($event->status_approval === 'approved')
+                                @if(($event->status_publikasi ?? '') === 'cancelled')
+
+                                    <span class="inline-block px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-200">
+                                        ✕ Dibatalkan Ormawa
+                                    </span>
+
+                                    <div class="text-xs text-rose-600 mt-1">
+                                        Event telah dibatalkan
+                                    </div>
+
+                                @elseif($event->status_approval === 'approved')
 
                                     <span class="inline-block px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                         ✓ Disetujui
@@ -167,9 +188,9 @@
                             </td>
 
                             <!-- Aksi -->
-                            <td class="py-4 px-5 text-right">
+                            <td class="py-4 px-5 text-right space-x-1.5 whitespace-nowrap">
 
-                                @if($event->status_approval === 'approved')
+                                @if($event->status_approval === 'approved' && ($event->status_publikasi ?? '') !== 'cancelled')
 
                                     <a href="{{ route('events.public.show', $event->slug) }}"
                                        target="_blank"
@@ -185,17 +206,88 @@
                                         Lihat Alasan
                                     </button>
 
-                                @else
+                                @endif
 
-                                    <span class="text-xs text-slate-400">
-                                        Dalam pemeriksaan
-                                    </span>
+                                @if(($event->status_publikasi ?? '') === 'cancelled')
+
+                                    <button type="button"
+                                            onclick="document.getElementById('batal-info-{{ $event->id }}').classList.toggle('hidden')"
+                                            class="inline-block px-3 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg transition">
+                                        Detail Batal
+                                    </button>
+
+                                @elseif($event->status_approval !== 'rejected')
+
+                                    <button type="button"
+                                            onclick="document.getElementById('form-batal-{{ $event->id }}').classList.toggle('hidden')"
+                                            class="inline-block px-3 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition">
+                                        Batalkan Event
+                                    </button>
 
                                 @endif
 
                             </td>
 
                         </tr>
+
+                        <!-- Form Pembatalan Event oleh Ormawa (T5) -->
+                        @if(($event->status_publikasi ?? '') !== 'cancelled' && $event->status_approval !== 'rejected')
+                            <tr id="form-batal-{{ $event->id }}" class="hidden bg-rose-50/60">
+                                <td colspan="6" class="px-5 py-4">
+                                    <form action="{{ route('events.cancel', $event->id) }}" method="POST"
+                                          class="border border-rose-200 bg-white rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+                                        @csrf
+                                        @method('PATCH')
+                                        <div class="flex-1">
+                                            <label class="block text-xs font-bold text-rose-800 mb-1">
+                                                Alasan Pembatalan Event "{{ $event->judul_event }}" (T5)
+                                            </label>
+                                            <input type="text"
+                                                   name="alasan_pembatalan"
+                                                   required
+                                                   minlength="5"
+                                                   maxlength="500"
+                                                   placeholder="Tuliskan alasan pembatalan event (minimal 5 karakter)..."
+                                                   class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500">
+                                        </div>
+                                        <div class="flex items-center gap-2 sm:self-end">
+                                            <button type="submit"
+                                                    onclick="return confirm('Yakin ingin membatalkan event yang sudah diajukan ini?')"
+                                                    class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-lg transition">
+                                                Konfirmasi Batal
+                                            </button>
+                                            <button type="button"
+                                                    onclick="document.getElementById('form-batal-{{ $event->id }}').classList.add('hidden')"
+                                                    class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition">
+                                                Tutup
+                                            </button>
+                                        </div>
+                                    </form>
+                                </td>
+                            </tr>
+                        @endif
+
+                        <!-- Detail Pembatalan Event -->
+                        @if(($event->status_publikasi ?? '') === 'cancelled')
+                            <tr id="batal-info-{{ $event->id }}" class="bg-rose-50/70">
+                                <td colspan="6" class="px-5 py-4">
+                                    <div class="border border-rose-200 bg-white rounded-xl p-4">
+                                        <div class="flex items-center gap-2 text-rose-700 font-bold text-sm mb-1.5">
+                                            ⚠ Event Dibatalkan oleh Ormawa Penyelenggara
+                                        </div>
+                                        <p class="text-sm text-slate-700 leading-relaxed">
+                                            {{ $event->alasan_pembatalan ?? 'Tidak ada catatan alasan pembatalan.' }}
+                                        </p>
+                                        <div class="text-xs text-slate-500 mt-2">
+                                            Dibatalkan pada:
+                                            {{ $event->waktu_dibatalkan
+                                                ? \Carbon\Carbon::parse($event->waktu_dibatalkan)->translatedFormat('d F Y, H:i')
+                                                : '-' }}
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endif
 
                         <!-- Alasan Penolakan -->
                         @if($event->status_approval === 'rejected')

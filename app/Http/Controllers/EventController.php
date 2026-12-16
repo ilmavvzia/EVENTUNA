@@ -59,7 +59,7 @@ class EventController extends Controller
     }
 
     /**
-     * Halaman detail event publik.
+     * Halaman detail event publik beserta daftar ulasan/feedback.
      */
     public function publicShow(string $slug)
     {
@@ -70,7 +70,10 @@ class EventController extends Controller
                 'benefitSkp',
                 'rundowns' => function ($q) {
                     $q->orderBy('waktu_mulai');
-                }
+                },
+                'feedbacks' => function ($q) {
+                    $q->latest();
+                },
             ])
             ->where('slug', $slug)
             ->where('status_approval', 'approved')

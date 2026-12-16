@@ -1,4 +1,3 @@
-
 <?php
 
 use Illuminate\Support\Facades\Route;
@@ -15,7 +14,7 @@ use App\Http\Controllers\CancellationController;
 use App\Http\Controllers\ReportController;
 
 // ==========================================
-// HALAMAN PUBLIK / GUEST
+// HALAMAN PUBLIK / GUEST (TANPA LOGIN)
 // ==========================================
 
 Route::get('/', [EventController::class, 'publicIndex'])
@@ -23,6 +22,14 @@ Route::get('/', [EventController::class, 'publicIndex'])
 
 Route::get('/event/{slug}', [EventController::class, 'publicShow'])
     ->name('events.public.show');
+
+// Ulasan / Feedback Event (Tanpa Login)
+Route::get('/feedback', [FeedbackController::class, 'index'])
+    ->name('feedback.index');
+
+Route::post('/feedback', [FeedbackController::class, 'store'])
+    ->middleware('throttle:20,1')
+    ->name('feedback.store');
 
 // ==========================================
 // AUTENTIKASI
@@ -60,6 +67,10 @@ Route::middleware(['auth', 'role:ormawa'])->group(function () {
 
     Route::post('/events', [EventController::class, 'store'])
         ->name('events.store');
+
+    // Pembatalan event yang diajukan oleh Ormawa (T5)
+    Route::patch('/events/{id}/cancel', [CancellationController::class, 'cancel'])
+        ->name('events.cancel');
 });
 
 // ==========================================
@@ -131,28 +142,17 @@ Route::middleware(['auth', 'role:admin'])
             Route::delete('/paket/{id}', [MasterDataController::class, 'destroyPaket'])
                 ->name('paket.destroy');
         });
-    });
 
-// Feedback
-
-    Route::get('/feedback', [FeedbackController::class, 'index'])->name('feedback.index');
-    Route::post('/feedback', [FeedbackController::class, 'store'])->name('feedback.store');    
-
-// Riwayat Pembatalan pengguna
-Route::middleware(['auth'])->group(function () {
-    Route::delete('/feedback/{feedback}', [FeedbackController::class, 'destroy'])
-    ->name('feedback.destroy');
-Route::get('/pembatalan', [CancellationController::class, 'index'])
-    ->name('pembatalan/index');
-Route::patch('/pembatalan/{id}/cancel', [CancellationController::class, 'cancel'])
-    ->name('pembatalan.cancel');
-});
-
-// Statistik Event oleh Admin
-Route::middleware(['auth', 'role:admin'])
-    ->prefix('admin')
-    ->name('admin.')
-    ->group(function () {
+        // Statistik Event oleh Admin
         Route::get('/laporan', [ReportController::class, 'index'])
             ->name('laporan.index');
     });
+
+// ==========================================
+// AKSI TERAUTENTIKASI LAINNYA
+// ==========================================
+
+Route::middleware(['auth'])->group(function () {
+    Route::delete('/feedback/{feedback}', [FeedbackController::class, 'destroy'])
+        ->name('feedback.destroy');
+});

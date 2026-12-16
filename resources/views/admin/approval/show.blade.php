@@ -35,7 +35,12 @@
                 <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Tinjau Pengajuan Kegiatan Kampus</h1>
                 <!-- Current status badge -->
                 <div>
-                    @if($event->status_approval === 'approved')
+                    @if(($event->status_publikasi ?? '') === 'cancelled')
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300">
+                            <span class="w-2 h-2 rounded-full bg-rose-600"></span>
+                            DIBATALKAN ORMAWA
+                        </span>
+                    @elseif($event->status_approval === 'approved')
                         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
                             <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
                             DISETUJUI & TAYANG DI KATALOG
@@ -78,8 +83,27 @@
             </div>
         @endif
 
+        <!-- Card Informasi Pembatalan Jika Event Dibatalkan Ormawa -->
+        @if(($event->status_publikasi ?? '') === 'cancelled')
+            <div class="bg-rose-50 border border-rose-200 rounded-2xl p-5 space-y-2">
+                <div class="flex items-center gap-2 text-rose-800 font-bold text-sm">
+                    <svg class="w-5 h-5 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                    </svg>
+                    Event Dibatalkan Oleh Ormawa Penyelenggara:
+                </div>
+                <p class="text-rose-900 text-sm leading-relaxed pl-7">
+                    Alasan pembatalan: "{{ $event->alasan_pembatalan ?? '-' }}"
+                </p>
+                <div class="text-[11px] text-rose-700 pl-7 pt-1">
+                    Dibatalkan oleh: <strong>{{ $event->user->name ?? 'Ormawa' }}</strong>
+                    pada {{ $event->waktu_dibatalkan ? \Carbon\Carbon::parse($event->waktu_dibatalkan)->locale('id')->translatedFormat('d F Y H:i') : '-' }} WIB
+                </div>
+            </div>
+        @endif
+
         <!-- Card Catatan Penolakan Jika Event Ditolak -->
-        @if($event->status_approval === 'rejected' && $event->catatan_penolakan)
+        @if(($event->status_publikasi ?? '') !== 'cancelled' && $event->status_approval === 'rejected' && $event->catatan_penolakan)
             <div class="bg-rose-50 border border-rose-200 rounded-2xl p-5 space-y-2">
                 <div class="flex items-center gap-2 text-rose-800 font-bold text-sm">
                     <svg class="w-5 h-5 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -91,21 +115,21 @@
                     "{{ $event->catatan_penolakan }}"
                 </p>
                 <div class="text-[11px] text-rose-700 pl-7 pt-1">
-                    Diputuskan oleh: <strong>{{ $event->approver->name ?? 'Admin Kemahasiswaan' }}</strong> pada {{ $event->waktu_keputusan ? $event->waktu_keputusan->translatedFormat('d F Y H:i') : '-' }} WIB
+                    Diputuskan oleh: <strong>{{ $event->approver->name ?? 'Admin Kemahasiswaan' }}</strong> pada {{ $event->waktu_keputusan ? \Carbon\Carbon::parse($event->waktu_keputusan)->locale('id')->translatedFormat('d F Y H:i') : '-' }} WIB
                 </div>
             </div>
         @endif
 
         <!-- Card Informasi Persetujuan Jika Event Disetujui -->
-        @if($event->status_approval === 'approved')
+        @if(($event->status_publikasi ?? '') !== 'cancelled' && $event->status_approval === 'approved')
             <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex items-center justify-between text-xs text-emerald-800">
                 <div class="flex items-center gap-2">
                     <svg class="w-5 h-5 text-emerald-600" fill="currentColor" viewBox="0 0 20 20">
                         <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
                     </svg>
-                    <span>Event ini telah diverifikasi dan disetujui oleh <strong>{{ $event->approver->name ?? 'Admin Kemahasiswaan' }}</strong> pada {{ $event->waktu_keputusan ? $event->waktu_keputusan->translatedFormat('d F Y H:i') : '-' }} WIB</span>
+                    <span>Event ini telah diverifikasi dan disetujui oleh <strong>{{ $event->approver->name ?? 'Admin Kemahasiswaan' }}</strong> pada {{ $event->waktu_keputusan ? \Carbon\Carbon::parse($event->waktu_keputusan)->locale('id')->translatedFormat('d F Y H:i') : '-' }} WIB</span>
                 </div>
-                <span class="font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">STATUS PUBLIKASI: PUBLISHED</span>
+                <span class="font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">STATUS PUBLIKASI: {{ strtoupper($event->status_publikasi ?? 'PUBLISHED') }}</span>
             </div>
         @endif
 
@@ -178,9 +202,9 @@
                         <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-100">
                             <span class="text-xs font-semibold text-slate-400 block">Jadwal Pelaksanaan</span>
                             <span class="font-bold text-slate-800 mt-0.5 block">
-                                📅 {{ \Carbon\Carbon::parse($event->tanggal_mulai)->translatedFormat('d F Y') }}
+                                📅 {{ \Carbon\Carbon::parse($event->tanggal_mulai)->locale('id')->translatedFormat('d F Y') }}
                                 @if($event->tanggal_selesai && $event->tanggal_selesai != $event->tanggal_mulai)
-                                    &mdash; {{ \Carbon\Carbon::parse($event->tanggal_selesai)->translatedFormat('d F Y') }}
+                                    &mdash; {{ \Carbon\Carbon::parse($event->tanggal_selesai)->locale('id')->translatedFormat('d F Y') }}
                                 @endif
                             </span>
                         </div>
@@ -213,65 +237,71 @@
                 <p class="text-xs text-slate-500 mt-0.5">Tentukan persetujuan publikasi kegiatan mahasiswa ini.</p>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
-                
-                <!-- Action 1: Setujui Event -->
-                <div class="p-5 rounded-2xl border-2 border-emerald-200 bg-emerald-50/50 flex flex-col justify-between space-y-4">
-                    <div class="space-y-1.5">
-                        <div class="flex items-center gap-2 text-emerald-800 font-bold text-base">
-                            <svg class="w-5 h-5 text-emerald-600" fill="currentColor" viewBox="0 0 20 20">
-                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
-                            </svg>
-                            Setujui Pengajuan Event
+            @if(($event->status_publikasi ?? '') === 'cancelled')
+                <div class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800">
+                    Event ini sudah dibatalkan oleh Ormawa penyelenggara sehingga tindakan persetujuan atau penolakan tidak lagi berlaku.
+                </div>
+            @else
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
+                    
+                    <!-- Action 1: Setujui Event -->
+                    <div class="p-5 rounded-2xl border-2 border-emerald-200 bg-emerald-50/50 flex flex-col justify-between space-y-4">
+                        <div class="space-y-1.5">
+                            <div class="flex items-center gap-2 text-emerald-800 font-bold text-base">
+                                <svg class="w-5 h-5 text-emerald-600" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                                </svg>
+                                Setujui Pengajuan Event
+                            </div>
+                            <p class="text-xs text-emerald-700 leading-relaxed">
+                                Event akan langsung berstatus <strong>Disetujui</strong> dan secara otomatis <strong>Dipublikasikan</strong> ke katalog event mahasiswa (Guest) di halaman depan EVENTUNA.
+                            </p>
                         </div>
-                        <p class="text-xs text-emerald-700 leading-relaxed">
-                            Event akan langsung berstatus <strong>Disetujui</strong> dan secara otomatis <strong>Dipublikasikan</strong> ke katalog event mahasiswa (Guest) di halaman depan EVENTUNA.
-                        </p>
+
+                        <form action="{{ route('admin.approval.approve', $event->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin MENYETUJUI dan MEMPUBLIKASIKAN event ini?')">
+                            @csrf
+                            <button type="submit"
+                                    class="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+                                <span>&check;</span> Setujui & Publikasikan Event
+                            </button>
+                        </form>
                     </div>
 
-                    <form action="{{ route('admin.approval.approve', $event->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin MENYETUJUI dan MEMPUBLIKASIKAN event ini?')">
-                        @csrf
-                        <button type="submit"
-                                class="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-2">
-                            <span>&check;</span> Setujui & Publikasikan Event
-                        </button>
-                    </form>
-                </div>
-
-                <!-- Action 2: Tolak Event -->
-                <div class="p-5 rounded-2xl border-2 border-rose-200 bg-rose-50/50 flex flex-col justify-between space-y-4">
-                    <div class="space-y-1.5">
-                        <div class="flex items-center gap-2 text-rose-800 font-bold text-base">
-                            <svg class="w-5 h-5 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                            </svg>
-                            Tolak Pengajuan Event
+                    <!-- Action 2: Tolak Event -->
+                    <div class="p-5 rounded-2xl border-2 border-rose-200 bg-rose-50/50 flex flex-col justify-between space-y-4">
+                        <div class="space-y-1.5">
+                            <div class="flex items-center gap-2 text-rose-800 font-bold text-base">
+                                <svg class="w-5 h-5 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                                </svg>
+                                Tolak Pengajuan Event
+                            </div>
+                            <p class="text-xs text-rose-700 leading-relaxed">
+                                Berikan catatan atau alasan mengapa event ditolak agar pengurus Ormawa dapat memperbaiki pengajuan mereka.
+                            </p>
                         </div>
-                        <p class="text-xs text-rose-700 leading-relaxed">
-                            Berikan catatan atau alasan mengapa event ditolak agar pengurus Ormawa dapat memperbaiki pengajuan mereka.
-                        </p>
+
+                        <form action="{{ route('admin.approval.reject', $event->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin MENOLAK pengajuan event ini?')">
+                            @csrf
+                            <div class="mb-3">
+                                <textarea name="catatan_penolakan"
+                                          rows="2"
+                                          placeholder="Tuliskan alasan penolakan atau berkas yang belum lengkap..."
+                                          required
+                                          class="w-full p-2.5 bg-white border border-rose-300 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500">{{ old('catatan_penolakan', $event->catatan_penolakan) }}</textarea>
+                                @error('catatan_penolakan')
+                                    <p class="text-rose-600 text-xs mt-1">{{ $message }}</p>
+                                @enderror
+                            </div>
+                            <button type="submit"
+                                    class="w-full py-2.5 px-4 bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+                                <span>&cross;</span> Tolak Pengajuan Event
+                            </button>
+                        </form>
                     </div>
 
-                    <form action="{{ route('admin.approval.reject', $event->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin MENOLAK pengajuan event ini?')">
-                        @csrf
-                        <div class="mb-3">
-                            <textarea name="catatan_penolakan"
-                                      rows="2"
-                                      placeholder="Tuliskan alasan penolakan atau berkas yang belum lengkap..."
-                                      required
-                                      class="w-full p-2.5 bg-white border border-rose-300 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500">{{ old('catatan_penolakan', $event->catatan_penolakan) }}</textarea>
-                            @error('catatan_penolakan')
-                                <p class="text-rose-600 text-xs mt-1">{{ $message }}</p>
-                            @enderror
-                        </div>
-                        <button type="submit"
-                                class="w-full py-2.5 px-4 bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-2">
-                            <span>&cross;</span> Tolak Pengajuan Event
-                        </button>
-                    </form>
                 </div>
-
-            </div>
+            @endif
         </div>
 
     </main>

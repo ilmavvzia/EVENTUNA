@@ -7,7 +7,7 @@
 
     <div class="pb-4 border-b border-slate-200">
         <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Feedback & Ulasan Kegiatan</h1>
-        <p class="text-sm text-slate-500 mt-1">Bagikan kesan, saran, dan penilaian Anda pada kegiatan yang diselenggarakan.</p>
+        <p class="text-sm text-slate-500 mt-1">Bagikan kesan, saran, dan penilaian Anda sebagai peserta kepada ormawa atau penyelenggara event (tanpa perlu login).</p>
     </div>
 
     @if(session('success'))
@@ -47,22 +47,6 @@
                     </div>
 
                     <div>
-                        <label for="nama_pengirim" class="block text-sm font-semibold text-slate-700 mb-1">Nama Lengkap</label>
-                        <input type="text" name="nama_pengirim" id="nama_pengirim" required
-                            value="{{ old('nama_pengirim', Auth::user()->name ?? '') }}"
-                            placeholder="Masukkan nama Anda..."
-                            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-purple-500 focus:outline-none">
-                    </div>
-
-                    <div>
-                       <label for="nim" class="block text-sm font-semibold text-slate-700 mb-1">NIM</label>
-                        <input type="text" name="nim" id="nim"
-                            value="{{ old('nim') }}"
-                            placeholder="Contoh: 43425xxxx"
-                            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-purple-500 focus:outline-none">
-                    </div>
-                    
-                    <div>
                         <label for="rating" class="block text-sm font-semibold text-slate-700 mb-1">Penilaian (1 - 5)</label>
                         <select name="rating" id="rating" required
                             class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-purple-500 focus:outline-none">
@@ -76,7 +60,7 @@
 
                     <div>
                         <label for="komentar" class="block text-sm font-semibold text-slate-700 mb-1">Komentar</label>
-                        <textarea name="komentar" id="komentar" rows="4" required placeholder="Tuliskan komentar Anda..."
+                        <textarea name="komentar" id="komentar" rows="4" required placeholder="Tuliskan komentar Anda untuk penyelenggara event..."
                             class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-purple-500 focus:outline-none">{{ old('komentar') }}</textarea>
                     </div>
 
@@ -84,7 +68,7 @@
                         class="w-full rounded-xl bg-purple-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-purple-700 transition shadow-sm">
                         Kirim Feedback
                     </button>
-                </form> 
+                </form>
             </div>
         </div>
 
@@ -109,20 +93,20 @@
                     <div class="flex items-start justify-between gap-4">
                         <div>
                             <div class="flex flex-wrap items-center gap-2">
-                                <span class="font-bold text-slate-900 text-sm">Nama: {{ $item->nama_pengirim }}</span>
-                                @if($item->nim)
-                                    <span class="text-xs text-slate-500">NIM: ({{ $item->nim }})</span>
-                                @endif
+                                <span class="font-bold text-slate-900 text-sm">{{ $item->nama_pengirim ?: 'Peserta Mahasiswa' }}</span>
                                 <span class="text-xs px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-700 font-semibold">
                                     Rating: {{ $item->rating }}/5
                                 </span>
                             </div>
                             <p class="text-xs text-slate-600 font-semibold mt-1">
                                 Kegiatan: {{ $item->event->judul_event ?? 'Event Dihapus' }}
+                                @if(!empty($item->event->user->name))
+                                    <span class="font-normal text-slate-500">&bull; Penyelenggara: {{ $item->event->user->name }}</span>
+                                @endif
                             </p>
                         </div>
                         <div class="flex items-center gap-3">
-                            <span class="text-xs text-slate-400">{{ $item->created_at->diffForHumans() }}</span>
+                            <span class="text-xs text-slate-400">{{ $item->created_at ? $item->created_at->diffForHumans() : '' }}</span>
                             @auth
                                 <form action="{{ route('feedback.destroy', $item->id) }}" method="POST"
                                     onsubmit="return confirm('Hapus komentar ini?')">
@@ -145,4 +129,3 @@
 
 </div>
 @endsection
-                    

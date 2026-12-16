@@ -84,6 +84,11 @@
                     <span class="w-1.5 h-1.5 rounded-full {{ request('status') === 'rejected' ? 'bg-white' : 'bg-rose-500' }}"></span>
                     Ditolak ({{ $countRejected }})
                 </a>
+                <a href="{{ route('admin.approval.index', ['status' => 'cancelled']) }}"
+                   class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 {{ request('status') === 'cancelled' ? 'bg-rose-800 text-white shadow-sm' : 'bg-rose-50 text-rose-800 hover:bg-rose-100 border border-rose-200' }}">
+                    <span class="w-1.5 h-1.5 rounded-full {{ request('status') === 'cancelled' ? 'bg-white' : 'bg-rose-700' }}"></span>
+                    Dibatalkan Ormawa ({{ $countCancelled ?? 0 }})
+                </a>
             </div>
 
             <!-- Search Form -->
@@ -143,6 +148,14 @@
                                             <span>&bull;</span>
                                             <span>{{ $item->user->fakultas->kode_fakultas ?? 'UNAIR' }}</span>
                                         </div>
+                                        @if(($item->status_publikasi ?? '') === 'cancelled' && !empty($item->alasan_pembatalan))
+                                            <div class="mt-1.5 px-2.5 py-1.5 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-700">
+                                                <strong>Alasan Batal:</strong> {{ $item->alasan_pembatalan }}
+                                                @if(!empty($item->waktu_dibatalkan))
+                                                    <span class="text-rose-500">({{ \Carbon\Carbon::parse($item->waktu_dibatalkan)->locale('id')->translatedFormat('d M Y H:i') }})</span>
+                                                @endif
+                                            </div>
+                                        @endif
                                     </div>
                                 </td>
                                 <td class="py-4 px-4">
@@ -157,14 +170,19 @@
                                 </td>
                                 <td class="py-4 px-4">
                                     <div class="text-slate-800 font-medium text-xs">
-                                        {{ \Carbon\Carbon::parse($item->tanggal_mulai)->translatedFormat('d F Y') }}
+                                        {{ \Carbon\Carbon::parse($item->tanggal_mulai)->locale('id')->translatedFormat('d F Y') }}
                                     </div>
                                     <div class="text-[11px] text-slate-500 mt-0.5 truncate max-w-xs">
                                         📍 {{ $item->lokasi_atau_platform }}
                                     </div>
                                 </td>
                                 <td class="py-4 px-4 text-center">
-                                    @if($item->status_approval === 'approved')
+                                    @if(($item->status_publikasi ?? '') === 'cancelled')
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-200">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-rose-600"></span>
+                                            Dibatalkan Ormawa
+                                        </span>
+                                    @elseif($item->status_approval === 'approved')
                                         <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                                             Disetujui
@@ -183,7 +201,7 @@
                                 </td>
                                 <td class="py-4 px-4 text-right">
                                     <a href="{{ route('admin.approval.show', $item->id) }}"
-                                       class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold transition {{ $item->status_approval === 'pending' ? 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm' : 'bg-slate-100 hover:bg-slate-200 text-slate-700' }}">
+                                       class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold transition {{ $item->status_approval === 'pending' && ($item->status_publikasi ?? '') !== 'cancelled' ? 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm' : 'bg-slate-100 hover:bg-slate-200 text-slate-700' }}">
                                         Tinjau
                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>

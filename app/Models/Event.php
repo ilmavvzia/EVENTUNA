@@ -31,6 +31,8 @@ class Event extends Model
         'approved_by',
         'catatan_penolakan',
         'waktu_keputusan',
+        'alasan_pembatalan',
+        'waktu_dibatalkan',
     ];
 
     protected function casts(): array
@@ -39,6 +41,7 @@ class Event extends Model
             'tanggal_mulai' => 'date',
             'tanggal_selesai' => 'date',
             'waktu_keputusan' => 'datetime',
+            'waktu_dibatalkan' => 'datetime',
         ];
     }
 
@@ -105,5 +108,13 @@ class Event extends Model
     public function rundowns(): HasMany
     {
         return $this->hasMany(EventRundown::class, 'event_id');
+    }
+
+    /**
+     * Relasi (T4): Satu Event memiliki banyak ulasan / feedback dari peserta.
+     */
+    public function feedbacks(): HasMany
+    {
+        return $this->hasMany(Feedback::class, 'event_id');
     }
 }
