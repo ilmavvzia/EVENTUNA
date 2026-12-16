@@ -2,40 +2,50 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\CancellationRequest;
-use App\Models\Registration;
+use App\Models\Event;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class CancellationController extends Controller
 {
-    public function index()
+    /**
+     * Membatalkan event yang diajukan oleh Ormawa yang sedang login (T5).
+     */
+    public function cancel(Request $request, int $id)
     {
-        $registrations = Registration::with('event')
-            ->where('user_id', Auth::id())
-            ->latest()
-            ->paginate(10);
+        $validated = $request->validate([
+            'alasan_pembatalan' => 'required|string|min:5|max:500',
+        ], [
+            'alasan_pembatalan.required' => 'Alasan pembatalan event wajib diisi.',
+            'alasan_pembatalan.min' => 'Alasan pembatalan minimal 5 karakter.',
+            'alasan_pembatalan.max' => 'Alasan pembatalan maksimal 500 karakter.',
+        ]);
 
-        return view('pembatalan.index', compact('registrations'));
-    }
-
-    public function cancel(CancellationRequests $request, int $id)
-    {
-        $registration = Registration::with('event')
-            ->where('user_id', Auth::id())
-            ->where('status_pendaftaran', 'terdaftar')
+        $event = Event::where('user_id', Auth::id())
             ->findOrFail($id);
-        DB::transaction(function () use ($request, $registration) {
-            $registration->update([
-                'status_pendaftaran' => 'dibatalkan',
-                'alasan_pembatalan'  => $request->validated()['alasan_pembatalan'],
-                'waktu_dibatalkan'   => now(),
-            ]);
 
-            $registration->event->increment('kuota');
-        
+        if ($event->status_publikasi === 'cancelled') {
+            return back()->with('error', 'Event ini sudah dibatalkan sebelumnya.');
+        }
+
+        DB::transaction(function () use ($validated, $event) {
+            $data = [
+                'status_publikasi' => 'cancelled',
+            ];
+
+            if (Schema::hasColumn('events', 'alasan_pembatalan')) {
+                $data['alasan_pembatalan'] = trim($validated['alasan_pembatalan']);
+            }
+
+            if (Schema::hasColumn('events', 'waktu_dibatalkan')) {
+                $data['waktu_dibatalkan'] = now();
+            }
+
+            $event->update($data);
         });
 
-        return back()->with('success', 'Pendaftaran berhasil dibatalkan dan kuota event telah dikembqalikan.');
-    }   
-};
+        return back()->with('success', 'Event berhasil dibatalkan oleh Ormawa penyelenggara.');
+    }
+}

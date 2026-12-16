@@ -20,12 +20,14 @@ class ApprovalController extends Controller
             'approver'
         ]);
 
-        // Filter status approval
-        if (
-            $request->filled('status') &&
-            in_array($request->query('status'), ['pending', 'approved', 'rejected'])
-        ) {
-            $query->where('status_approval', $request->query('status'));
+        // Filter status approval atau status publikasi (termasuk dibatalkan Ormawa)
+        $status = $request->query('status');
+        if ($request->filled('status')) {
+            if ($status === 'cancelled') {
+                $query->where('status_publikasi', 'cancelled');
+            } elseif (in_array($status, ['pending', 'approved', 'rejected'])) {
+                $query->where('status_approval', $status);
+            }
         }
 
         // Pencarian berdasarkan judul event atau nama Ormawa
@@ -45,16 +47,18 @@ class ApprovalController extends Controller
             ->withQueryString();
 
         // Menghitung jumlah event berdasarkan status
-        $countPending = Event::where('status_approval', 'pending')->count();
-        $countApproved = Event::where('status_approval', 'approved')->count();
-        $countRejected = Event::where('status_approval', 'rejected')->count();
-        $countAll = Event::count();
+        $countPending   = Event::where('status_approval', 'pending')->count();
+        $countApproved  = Event::where('status_approval', 'approved')->count();
+        $countRejected  = Event::where('status_approval', 'rejected')->count();
+        $countCancelled = Event::where('status_publikasi', 'cancelled')->count();
+        $countAll       = Event::count();
 
         return view('admin.approval.index', compact(
             'events',
             'countPending',
             'countApproved',
             'countRejected',
+            'countCancelled',
             'countAll'
         ));
     }

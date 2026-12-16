@@ -2,14 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\MasterKategoriEvent;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
     /**
-     * Menampilkan dashboard Organisasi Mahasiswa dengan data dinamis dari database.
+     * Menampilkan dashboard Organisasi Mahasiswa dengan filter kategori event.
      */
-    public function index()
+    public function index(Request $request)
     {
         $user = auth()->user();
 
@@ -25,17 +26,26 @@ class DashboardController extends Controller
         // Muat relasi profil Ormawa
         $user->load(['fakultas', 'jenisOrmawa']);
 
+        // Ambil kategori yang dipilih dari query string (?kategori_id=...)
+        $selectedKategori = $request->input('kategori_id');
+
+        // Ambil seluruh master kategori event untuk dropdown filter
+        $categories = MasterKategoriEvent::orderBy('nama_kategori')->get();
+
         // Statistik event milik Ormawa yang bersangkutan
         $totalDiajukan       = $user->events()->count();
         $menungguPersetujuan = $user->events()->where('status_approval', 'pending')->count();
         $disetujui           = $user->events()->where('status_approval', 'approved')->count();
         $ditolak             = $user->events()->where('status_approval', 'rejected')->count();
 
-        // Daftar event terbaru milik Ormawa ini
+        // Daftar event milik Ormawa ini (mendukung filter kategori_id)
         $myEvents = $user->events()
             ->with(['kategori', 'benefitSkp'])
+            ->when(filled($selectedKategori), function ($query) use ($selectedKategori) {
+                $query->where('kategori_id', $selectedKategori);
+            })
             ->latest()
-            ->take(5)
+            ->take(10)
             ->get();
 
         return view('dashboard.index', compact(
@@ -44,7 +54,9 @@ class DashboardController extends Controller
             'menungguPersetujuan',
             'disetujui',
             'ditolak',
-            'myEvents'
+            'myEvents',
+            'categories',
+            'selectedKategori'
         ));
     }
 }
