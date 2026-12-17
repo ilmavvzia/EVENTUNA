@@ -95,7 +95,7 @@ class LoginController extends Controller
             'fakultas_id'          => 'required|exists:master_fakultas,id',
 
             // Sesuaikan nama tabel dengan migration proyek.
-            'jenis_ormawa_id'      => 'required|exists:master_jenis_ormawas,id',
+            'jenis_ormawa_id'      => 'required|exists:master_jenis_ormawa,id',
 
             'deskripsi_singkat'    => 'nullable|string|max:500',
             'sk_kepengurusan_path' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:2048',
