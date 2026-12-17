@@ -48,6 +48,13 @@ class DashboardController extends Controller
             ->take(10)
             ->get();
 
+        // Daftar event terbaru untuk ringkasan di dashboard
+        $recentEvents = $user->events()
+            ->with(['kategori', 'benefitSkp'])
+            ->latest()
+            ->take(5)
+            ->get();
+
         return view('dashboard.index', compact(
             'user',
             'totalDiajukan',
@@ -55,6 +62,7 @@ class DashboardController extends Controller
             'disetujui',
             'ditolak',
             'myEvents',
+            'recentEvents',
             'categories',
             'selectedKategori'
         ));
